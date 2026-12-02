@@ -1,0 +1,41 @@
+.app-bg {
+	min-height: 100vh;
+	min-height: 100dvh;
+	background-size: cover;
+	background-position: center top;
+	background-repeat: no-repeat;
+	background-attachment: fixed;
+	background-color: #fff;
+}
+
+.bg-loading {
+	background-color: #111;
+}
+
+/* barbar */
+.bg-guest-mobile {
+	background-image: url("../../assets/images/guest-mobile.jpg");
+}
+.bg-guest-tablet {
+	background-image: url("../../assets/images/medium-rare.jpg");
+}
+.bg-guest-desktop {
+	background-image: url("../../assets/images/guest-desktop.png");
+}
+
+/* roman */
+.bg-auth-mobile {
+	background-image: url("../../assets/images/guest-mobile.jpg");
+}
+.bg-auth-tablet {
+	background-image: url("../../assets/images/medium-rare.jpg");
+}
+.bg-auth-desktop {
+	background-image: url("../../assets/images/guest-desktop.png");
+}
+
+@media (max-width: 768px) {
+	.app-bg {
+		background-attachment: scroll;
+	}
+}

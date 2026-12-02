@@ -1,0 +1,12 @@
+.layout {
+	min-height: 100vh;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+}
+
+.container {
+	flex: 1; /* umple spațiul dintre navbar și footer */
+	display: flex; /* copiii cu margin: auto se centrează pe ambele axe */
+	min-width: 0;
+}

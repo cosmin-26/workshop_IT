@@ -1,0 +1,299 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap");
+
+.profile-container {
+	width: 80vw;
+	min-height: 70vh;
+	height: fit-content;
+	background-color: #2b4ed6;
+	border-radius: 50px;
+	display: flex;
+	flex-direction: column;
+	margin: 4rem auto 3rem;
+	padding-bottom: 3rem;
+}
+
+.title-wrapper {
+	color: white;
+	text-align: center;
+	font-family: Montserrat;
+	font-weight: 700;
+	font-style: Bold;
+	font-size: 24px;
+	line-height: 100%;
+	letter-spacing: 0%;
+	text-align: center;
+	vertical-align: middle;
+	margin-top: 50px;
+}
+
+.profile-actions {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr; /* button | title | button */
+	align-items: center;
+	gap: 1rem;
+	padding: 0.8rem 3rem 0;
+	margin-bottom: 2rem;
+}
+
+.profile-actions > .btn-dark:first-child {
+	justify-self: start;
+}
+.profile-actions > .btn-dark:last-child {
+	justify-self: end;
+}
+
+.profile-section-title {
+	margin: 0;
+	font-family: "Montserrat", sans-serif;
+	font-size: 1.6rem;
+	font-weight: 600;
+	color: white;
+	white-space: nowrap;
+	text-align: center;
+}
+
+.btn-dark {
+	width: auto;
+	background: #4f4f4f;
+	color: #fff;
+	border: 0;
+	border-radius: 8px;
+	padding: 0.45rem 1.2rem;
+	font-family: "Montserrat", sans-serif;
+	font-size: 1rem;
+	font-weight: 500;
+	cursor: pointer;
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.btn-filters {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.profile-header {
+	display: flex;
+	align-items: center;
+	gap: 2.2rem;
+	padding: 2.4rem 3.2rem 2rem;
+}
+
+.profile-avatar {
+	width: 118px;
+	height: 118px;
+	min-width: 118px;
+	border-radius: 50%;
+	background-color: #d9d9d9;
+	display: grid;
+	place-items: center;
+	cursor: pointer;
+}
+
+.profile-user-info {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-width: 0;
+}
+
+.profile-username {
+	margin: 0;
+	font-family: "Montserrat", sans-serif;
+	font-size: 2.3rem;
+	font-weight: 700;
+	line-height: 1.15;
+	color: #fff;
+	overflow-wrap: anywhere;
+}
+
+.profile-sub-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1.4rem;
+}
+
+.profile-subscribers {
+	font-family: "Montserrat", sans-serif;
+	font-size: 1.05rem;
+	font-weight: 600;
+	color: #fff;
+}
+
+.btn-edit-profile {
+	padding: 0.5rem 1.35rem;
+	font-size: 0.95rem;
+	border-radius: 9px;
+}
+
+.profile-divider {
+	border: 0;
+	border-top: 1px solid rgba(255, 255, 255, 0.75);
+	margin: 0 0 1.4rem;
+}
+.profile-divider {
+	border: 0;
+	border-top: 1px solid #fff;
+	margin: 0;
+}
+/* grila: carduri de mărime constantă, câte încap pe rând */
+.vlog-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	gap: 2.5rem 2.5rem;
+	padding: 0 3rem;
+}
+
+.vlog-card {
+	min-width: 0; /* titlurile lungi nu lărgesc cardul */
+}
+
+/* miniatura: mereu 16:9, video-ul umple tot cadrul */
+.vlog-thumb {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	width: 100%;
+	background: #4468ff;
+	border-radius: 18px;
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	cursor: pointer;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+.vlog-thumb video {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover; /* umple cadrul; taie în loc să deformeze */
+	pointer-events: none;
+}
+.vlog-thumb-play {
+	position: relative;
+	z-index: 1;
+	width: 44px;
+	height: 44px;
+	filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9));
+}
+
+/* titlu + like-uri */
+.vlog-meta {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 0.8rem;
+	margin-top: 0.7rem;
+}
+
+.vlog-meta h3 {
+	margin: 0;
+	font-size: 1.25rem;
+	font-weight: 500;
+	line-height: 1.2;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+	overflow: hidden;
+}
+
+.vlog-side {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.vlog-likes {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 1.05rem;
+	font-weight: 600;
+}
+.vlog-likes svg {
+	width: 22px;
+	height: 22px;
+}
+
+@media (max-width: 768px) {
+	.vlog-grid {
+		grid-template-columns: 1fr;
+		padding: 0 1.2rem;
+	}
+}
+
+.vlog-menu {
+	position: relative;
+	display: flex;
+	align-items: center;
+	margin-top: -55px;
+}
+
+.vlog-menu > button {
+	width: 34px;
+	height: 34px;
+	display: grid;
+	place-items: center;
+	background: transparent;
+	border: 0;
+	border-radius: 50%;
+	color: #fff;
+	font-family: "Montserrat", sans-serif;
+	font-size: 1.4rem;
+	line-height: 1;
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+}
+
+.vlog-menu > button:hover {
+	background-color: rgba(255, 255, 255, 0.14);
+}
+
+.vlog-menu ul {
+	position: absolute;
+	right: 0;
+	top: calc(100% + 6px);
+	z-index: 20;
+	list-style: none;
+	margin: 0;
+	padding: 0.35rem;
+	background: #3b3d42;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 10px;
+	min-width: 130px;
+	box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+}
+
+.vlog-menu li button {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	text-align: left;
+	background: transparent;
+	border: 0;
+	color: #fff;
+	font-family: "Montserrat", sans-serif;
+	font-size: 0.92rem;
+	font-weight: 500;
+	line-height: 1.2;
+	padding: 0.55rem 0.75rem;
+	cursor: pointer;
+	border-radius: 7px;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.vlog-menu li button:hover {
+	background: rgba(255, 255, 255, 0.12);
+}
+
+.vlog-menu li:last-child button:hover {
+	background: rgba(239, 68, 68, 0.18);
+	color: #fca5a5;
+}

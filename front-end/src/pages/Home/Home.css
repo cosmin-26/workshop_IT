@@ -1,0 +1,25 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap");
+
+.home {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	font-family: "Montserrat", sans-serif;
+	background: #fff;
+	margin: auto;
+}
+
+.banner {
+	width: 100%;
+	box-sizing: border-box;
+	background: #2b4fd8;
+	color: #fff;
+	text-align: center;
+	padding: 3rem 1rem;
+}
+
+.banner h2 {
+	margin: 0;
+	font-size: clamp(1.4rem, 3vw, 2.4rem);
+	font-weight: 500;
+}
