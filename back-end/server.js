@@ -360,7 +360,6 @@ app.post("/vlogs/:id/like", requireAuth, async (req, res) => {
 		);
 		if (updated) return res.json({ likes: updated.likes, liked: true });
 
-		// nu s-a modificat nimic: ori nu există vlogul, ori e deja apreciat
 		const existing = await Vlog.findById(req.params.id);
 		if (!existing) return res.status(404).json({ message: "Vlog inexistent" });
 		res.json({ likes: existing.likes, liked: true });
@@ -392,7 +391,6 @@ app.delete("/vlogs/:id/like", requireAuth, async (req, res) => {
 	}
 });
 
-// MUTAT AICI: erori multer (fișier prea mare, tip greșit) ca JSON; trebuie să fie ultimul
 app.use((err, _req, res, _next) => {
 	const msg =
 		err.code === "LIMIT_FILE_SIZE" ? "Fișierul depășește 200 MB" : err.message;
