@@ -1,6 +1,8 @@
-import { NavLink, Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "./navbar.css";
+import logoIT from "../../assets/logo-IT.png";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
 	isActive ? "nav-link active" : "nav-link";
@@ -8,23 +10,51 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 export default function Navbar() {
 	const { user, loading, logout } = useAuth();
 	const navigate = useNavigate();
+	const location = useLocation();
+	const [open, setOpen] = useState(false);
+
+	// închide meniul când se schimbă pagina
+	useEffect(() => {
+		setOpen(false);
+	}, [location.key]);
 
 	const handleLogout = async () => {
+		setOpen(false);
 		await logout();
 		navigate("/login");
 	};
 
 	// duce la feed și pune cursorul în bara de căutare
-	const handleSearch = () =>
+	const handleSearch = () => {
+		setOpen(false);
 		navigate("/vlogs", { state: { focusSearch: true } });
+	};
 
 	return (
 		<header className="navbar">
 			<Link to="/" className="navbar-logo">
-				MyVlogs
+				Vlog
+				<img src={logoIT} alt="" />
 			</Link>
 
-			<nav className="navbar-links">
+			<button
+				type="button"
+				className={open ? "burger open" : "burger"}
+				onClick={() => setOpen((o) => !o)}
+				aria-label={open ? "Închide meniul" : "Deschide meniul"}
+				aria-expanded={open}
+				aria-controls="navbar-menu">
+				<span />
+				<span />
+				<span />
+			</button>
+
+			<nav
+				id="navbar-menu"
+				className={open ? "navbar-links open" : "navbar-links"}>
+				<NavLink to="/" end className={linkClass}>
+					Home
+				</NavLink>
 				<NavLink to="/vlogs" className={linkClass}>
 					Vlogs Page
 				</NavLink>

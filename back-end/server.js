@@ -6,15 +6,17 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import multer from "multer";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { pipeline } from "node:stream/promises";
 
 const app = express();
 const PORT = process.env.PORT || 6969;
 const { MONGODB_URL, JWT_SECRET } = process.env;
 
 if (!MONGODB_URL || !JWT_SECRET) {
-	console.error("Lipsește MONGODB_URL sau JWT_SECRET din .env");
+	console.error("Lipseste MONGODB_URL sau JWT_SECRET din .env");
 	process.exit(1);
 }
 
@@ -59,9 +61,8 @@ const vlogSchema = new mongoose.Schema(
 		tags: { type: [String], default: [] },
 		views: { type: Number, default: 0 },
 		likes: { type: Number, default: 0 },
-		// NOU: userii care au dat like (un user apare cel mult o dată)
 		likedBy: { type: [mongoose.Schema.Types.ObjectId], default: [] },
-		videoFile: { type: String, required: true }, // doar numele fișierului
+		videoFile: { type: String, required: true }, // numele fișierului din GridFS
 	},
 	{ timestamps: true },
 );
@@ -74,6 +75,7 @@ const toPublicUser = (u) => ({
 	name: u.name,
 	email: u.email,
 });
+
 const signToken = (u) =>
 	jwt.sign({ id: u._id.toString() }, JWT_SECRET, { expiresIn: "7d" });
 
@@ -89,7 +91,6 @@ const requireAuth = (req, res, next) => {
 	}
 };
 
-// NOU: ca requireAuth, dar nu respinge cererea; doar setează req.userId dacă tokenul e valid
 const optionalAuth = (req, _res, next) => {
 	const header = req.headers.authorization || "";
 	const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -97,32 +98,12 @@ const optionalAuth = (req, _res, next) => {
 		try {
 			req.userId = jwt.verify(token, JWT_SECRET).id;
 		} catch {
-			/* token invalid: tratăm cererea ca vizitator */
+			// token invalid: continuăm ca vizitator
 		}
 	}
 	next();
 };
 
-const UPLOAD_DIR = path.resolve("uploads");
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-
-const upload = multer({
-	storage: multer.diskStorage({
-		destination: UPLOAD_DIR,
-		filename: (_req, file, cb) =>
-			cb(null, randomUUID() + path.extname(file.originalname).toLowerCase()),
-	}),
-	fileFilter: (_req, file, cb) =>
-		file.mimetype.startsWith("video/")
-			? cb(null, true)
-			: cb(new Error("Doar fișiere video")),
-	limits: { fileSize: 200 * 1024 * 1024 }, // 200 MB, ca în front-end
-});
-
-const removeFile = (name) =>
-	name && fs.unlink(path.join(UPLOAD_DIR, name), () => {});
-
-// MODIFICAT: trimite și likes, liked + createdAt
 const toPublicVlog = (v, req) => ({
 	id: v._id.toString(),
 	title: v.title,
@@ -130,7 +111,6 @@ const toPublicVlog = (v, req) => ({
 	tags: v.tags,
 	views: v.views,
 	likes: v.likes ?? 0,
-	// NOU: true dacă userul curent (din token) a dat like; lista likedBy nu se expune
 	liked: req.userId
 		? (v.likedBy ?? []).some((id) => id.toString() === req.userId)
 		: false,
@@ -146,8 +126,102 @@ const cleanTags = (tags) =>
 				.slice(0, 10)
 		: [];
 
-// servește videourile (suportă range requests, deci seek-ul merge)
-app.use("/uploads", express.static(UPLOAD_DIR));
+/* ------------------------------ VIDEO (GridFS) ------------------------------ */
+
+// multer ține fișierul doar temporar, până ajunge în MongoDB
+const upload = multer({
+	storage: multer.diskStorage({
+		destination: os.tmpdir(),
+		filename: (_req, file, cb) =>
+			cb(null, randomUUID() + path.extname(file.originalname).toLowerCase()),
+	}),
+	fileFilter: (_req, file, cb) =>
+		file.mimetype.startsWith("video/")
+			? cb(null, true)
+			: cb(new Error("Doar fișiere video")),
+	limits: { fileSize: 50 * 1024 * 1024 },
+});
+
+const getBucket = () =>
+	new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
+		bucketName: "videos",
+	});
+
+const saveVideo = (file) =>
+	pipeline(
+		fs.createReadStream(file.path),
+		getBucket().openUploadStream(file.filename, {
+			metadata: { contentType: file.mimetype || "video/mp4" },
+		}),
+	);
+
+const removeTemp = (file) => file && fs.unlink(file.path, () => {});
+
+const removeFile = async (name) => {
+	try {
+		const bucket = getBucket();
+		for (const f of await bucket.find({ filename: name }).toArray())
+			await bucket.delete(f._id);
+	} catch (e) {
+		console.log(e);
+	}
+};
+
+// TEMPORAR: mută videourile vechi din folderul uploads/ în MongoDB.
+// După ce le-ai mutat, poți șterge tot blocul.
+mongoose.connection.once("open", async () => {
+	try {
+		if (!fs.existsSync("uploads")) return;
+		for (const name of fs.readdirSync("uploads")) {
+			if (await getBucket().find({ filename: name }).hasNext()) continue;
+			await saveVideo({ path: path.join("uploads", name), filename: name });
+			console.log("mutat:", name);
+		}
+	} catch (e) {
+		console.log(e);
+	}
+});
+
+// servește videourile din MongoDB (cu range requests, ca să meargă seek-ul)
+app.get("/uploads/:name", async (req, res) => {
+	try {
+		const bucket = getBucket();
+		const [file] = await bucket.find({ filename: req.params.name }).toArray();
+		if (!file) return res.status(404).json({ message: "Video inexistent" });
+
+		const size = file.length;
+		let start = 0;
+		let end = size - 1;
+
+		const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
+		if (match && (match[1] || match[2])) {
+			if (match[1]) {
+				start = Number(match[1]);
+				if (match[2]) end = Math.min(Number(match[2]), end);
+			} else {
+				start = Math.max(size - Number(match[2]), 0);
+			}
+			if (start > end)
+				return res.status(416).set("Content-Range", `bytes */${size}`).end();
+			res.status(206).set("Content-Range", `bytes ${start}-${end}/${size}`);
+		}
+
+		res.set({
+			"Content-Type": file.metadata?.contentType || "video/mp4",
+			"Content-Length": end - start + 1,
+			"Accept-Ranges": "bytes",
+		});
+
+		await pipeline(
+			bucket.openDownloadStream(file._id, { start, end: end + 1 }),
+			res,
+		);
+	} catch (e) {
+		// browserul închide des conexiunea la seek; nu e o eroare reală
+		if (e.code !== "ERR_STREAM_PREMATURE_CLOSE") console.log(e);
+		if (!res.headersSent) res.status(500).json({ message: "Eroare de server" });
+	}
+});
 
 /* ------------------------------ AUTH ------------------------------ */
 
@@ -223,7 +297,7 @@ app.get("/vlogs/me", requireAuth, async (req, res) => {
 	}
 });
 
-// NOU: feed cu vlogurile tuturor, cele mai noi primele (public)
+// feed cu vlogurile tuturor, cele mai noi primele (public)
 // trebuie să rămână ÎNAINTEA lui /vlogs/:id
 app.get("/vlogs", optionalAuth, async (req, res) => {
 	try {
@@ -242,7 +316,7 @@ app.post("/vlogs", requireAuth, upload.single("video"), async (req, res) => {
 
 		const title = (req.body.title || "").trim();
 		if (!title) {
-			removeFile(req.file.filename);
+			removeTemp(req.file);
 			return res.status(400).json({ message: "Titlul este obligatoriu" });
 		}
 
@@ -253,6 +327,8 @@ app.post("/vlogs", requireAuth, upload.single("video"), async (req, res) => {
 			tags = [];
 		}
 
+		await saveVideo(req.file);
+
 		const vlog = await Vlog.create({
 			owner: req.userId,
 			title,
@@ -260,10 +336,15 @@ app.post("/vlogs", requireAuth, upload.single("video"), async (req, res) => {
 			tags,
 			videoFile: req.file.filename,
 		});
+
+		removeTemp(req.file);
 		res.status(201).json(toPublicVlog(vlog, req));
 	} catch (e) {
 		console.log(e);
-		if (req.file) removeFile(req.file.filename);
+		if (req.file) {
+			removeTemp(req.file);
+			await removeFile(req.file.filename);
+		}
 		res.status(500).json({ message: "Eroare de server" });
 	}
 });
@@ -306,7 +387,7 @@ app.delete("/vlogs/:id", requireAuth, async (req, res) => {
 			owner: req.userId,
 		});
 		if (!vlog) return res.status(404).json({ message: "Vlog inexistent" });
-		removeFile(vlog.videoFile);
+		await removeFile(vlog.videoFile);
 		res.status(204).end();
 	} catch (e) {
 		console.log(e);
@@ -346,8 +427,7 @@ app.post("/vlogs/:id/view", async (req, res) => {
 	}
 });
 
-// NOU: like (necesită cont). Atomic: filtrul cere ca userul să nu fie deja în likedBy,
-// deci un user nu poate da două like-uri, nici cu click-uri repetate sau cereri paralele.
+// like (necesită cont). Atomic: un user nu poate da două like-uri.
 app.post("/vlogs/:id/like", requireAuth, async (req, res) => {
 	try {
 		if (!mongoose.isValidObjectId(req.params.id))
@@ -369,7 +449,7 @@ app.post("/vlogs/:id/like", requireAuth, async (req, res) => {
 	}
 });
 
-// NOU: scoate like-ul dat de userul curent
+// scoate like-ul dat de userul curent
 app.delete("/vlogs/:id/like", requireAuth, async (req, res) => {
 	try {
 		if (!mongoose.isValidObjectId(req.params.id))
@@ -393,7 +473,7 @@ app.delete("/vlogs/:id/like", requireAuth, async (req, res) => {
 
 app.use((err, _req, res, _next) => {
 	const msg =
-		err.code === "LIMIT_FILE_SIZE" ? "Fișierul depășește 200 MB" : err.message;
+		err.code === "LIMIT_FILE_SIZE" ? "Fișierul depășește 50 MB" : err.message;
 	res.status(400).json({ message: msg || "Eroare" });
 });
 

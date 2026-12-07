@@ -1,9 +1,9 @@
 import "./footer.css";
 
-import instagram from "../../assets/lock.png";
-import facebook from "../../assets/lock.png";
-import youtube from "../../assets/lock.png";
-import twitch from "../../assets/lock.png";
+import instagram from "../../assets/link_icons/insta.png";
+import facebook from "../../assets/link_icons/facceboc.png";
+import youtube from "../../assets/link_icons/iutub.png";
+import twitch from "../../assets/link_icons/twitch.png";
 
 const socials = [
 	{ name: "Instagram", icon: instagram, href: "https://instagram.com" },
