@@ -1,4 +1,4 @@
-# Vlog IT – Front-end
+# Vlog IT 
 
 Aplicație web de tip platformă de vloguri pentru comunitatea IT: utilizatorii își fac cont, își încarcă videoclipuri, le editează/șterg, iar ceilalți le pot căuta, filtra după taguri, viziona și aprecia (like). Acest repository conține **partea de front-end**; comunică printr-un API REST cu un back-end separat.
 
